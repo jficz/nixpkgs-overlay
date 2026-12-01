@@ -19,4 +19,6 @@ lib.foldl' lib.mergeAttrs { } [
   (flakePkg "rio" "rio" "rio")
   (flakePkg "helix-editor" "helix-editor" "default")
   (flakePkg "ov-cli" "openviking" "ov-cli")
+  (flakePkg "ironbar" "ironbar" "ironbar")
+  (flakePkg "hex" "hex" "hex")
 ]

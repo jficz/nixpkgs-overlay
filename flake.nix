@@ -29,6 +29,14 @@
       url = "github:Daaboulex/openviking-nix";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+
+    ironbar = {
+      url = "github:JakeStanger/ironbar/v0.19.1";
+    };
+
+    hex = {
+      url = "github:anomalyco/hex";
+    };
   };
 
   outputs =
@@ -56,6 +64,14 @@
         initrd-bluetooth = import ./nixos/modules/system/boot/systemd/initrd-bluetooth.nix;
       };
 
+      # Home-manager modules owned here (zen-browser) plus thin re-exports
+      # of bundled flakes' HM modules under stable names.
+      homeModules = {
+        zen-browser = import ./modules/homeManager/zen-browser.nix;
+        ironbar = inputs.ironbar.homeManagerModules.default;
+        hex = inputs.hex.homeManagerModules.hex;
+      };
+
       packages = forAllSystems (
         system:
         let
@@ -68,6 +84,9 @@
             "rio"
             "helix-editor"
             "ov-cli"
+            "zen-browser"
+            "ironbar"
+            "hex"
           ];
           present = nixpkgs.lib.filter (n: pkgs ? ${n}) candidates;
           derivations = nixpkgs.lib.filter (n: nixpkgs.lib.isDerivation pkgs.${n}) present;
