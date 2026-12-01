@@ -32,3 +32,13 @@ Works against stable and unstable nixpkgs, x86_64-linux and aarch64-linux
 
 `nix flake check` evaluates every overlay attr against stable nixpkgs for
 every supported system; `nix build .#<attr>` builds any exposed package.
+
+## Extending
+
+`registry.nix` is the single source of truth: one entry per exposed
+name (by-name dir or flake re-export, optional HM module). Adding an
+input to `flake.nix` plus a registry line is all it takes - packages,
+`packages` output, stable-eval probe and `homeModules` all follow.
+
+Full auto-discovery (derive everything from the flake inputs, no
+registry) exists as an experiment on the `autodiscovery` branch.

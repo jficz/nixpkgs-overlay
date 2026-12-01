@@ -47,9 +47,13 @@
         "aarch64-linux"
       ];
       forAllSystems = f: nixpkgs.lib.genAttrs systems (system: f system);
+      registry = import ./registry.nix;
+      # Every name the overlay can expose, one list for all consumers.
+      exposedNames = builtins.attrNames registry;
+      lib = nixpkgs.lib;
     in
     {
-      overlays.default = import ./overlays/default.nix { inherit inputs; };
+      overlays.default = import ./overlays/default.nix { inherit inputs registry; };
 
       legacyPackages = forAllSystems (
         system:
@@ -64,34 +68,27 @@
         initrd-bluetooth = import ./nixos/modules/system/boot/systemd/initrd-bluetooth.nix;
       };
 
-      # Home-manager modules owned here (zen-browser) plus thin re-exports
-      # of bundled flakes' HM modules under stable names.
-      homeModules = {
-        zen-browser = import ./modules/homeManager/zen-browser.nix;
-        ironbar = inputs.ironbar.homeManagerModules.default;
-        hex = inputs.hex.homeManagerModules.hex;
-      };
+      # Home-manager modules: owned ones (by-name packages with a module
+      # file under modules/homeManager/) plus re-exports of bundled
+      # flakes' HM modules, both driven by registry.nix.
+      homeModules =
+        let
+          owned = lib.filterAttrs (
+            name: def: def.by-name or false && builtins.pathExists (./modules/homeManager/${name}.nix)
+          ) registry;
+          reexported = lib.filterAttrs (name: def: def ? homeModule) registry;
+        in
+        (builtins.mapAttrs (name: _: import ./modules/homeManager/${name}.nix) owned)
+        // (builtins.mapAttrs (name: def: inputs.${def.flake}.homeManagerModules.${def.homeModule}) reexported);
 
       packages = forAllSystems (
         system:
         let
           pkgs = self.legacyPackages.${system};
-
-          candidates = [
-            "jiratui"
-            "urh-ng"
-            "puppet-editor-services"
-            "rio"
-            "helix-editor"
-            "ov-cli"
-            "zen-browser"
-            "ironbar"
-            "hex"
-          ];
-          present = nixpkgs.lib.filter (n: pkgs ? ${n}) candidates;
-          derivations = nixpkgs.lib.filter (n: nixpkgs.lib.isDerivation pkgs.${n}) present;
+          present = lib.filter (n: pkgs ? ${n}) exposedNames;
+          derivations = lib.filter (n: lib.isDerivation pkgs.${n}) present;
         in
-        nixpkgs.lib.genAttrs derivations (n: pkgs.${n})
+        lib.genAttrs derivations (n: pkgs.${n})
       );
 
       checks = forAllSystems (
@@ -105,15 +102,8 @@
         {
           eval-stable = pkgs.runCommand "eval-stable"
             {
-              overlayProbeEnv = nixpkgs.lib.concatStringsSep ","
-                (map (n: pkgs.${n}.name) (nixpkgs.lib.filter (n: pkgs ? ${n}) [
-                  "jiratui"
-                  "urh-ng"
-                  "puppet-editor-services"
-                  "rio"
-                  "helix-editor"
-                  "ov-cli"
-                ]));
+              overlayProbeEnv = lib.concatStringsSep ","
+                (map (n: pkgs.${n}.name) (lib.filter (n: pkgs ? ${n}) exposedNames));
             }
             "touch $out";
 

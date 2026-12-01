@@ -1,6 +1,10 @@
 # Packages maintained here, exposed via callPackage from pkgs/by-name/.
-final: prev: {
-  urh-ng = prev.callPackage ../pkgs/by-name/ur/urh-ng/package.nix { };
-  puppet-editor-services = prev.callPackage ../pkgs/by-name/pe/puppet-editor-services/package.nix { };
-  zen-browser = prev.callPackage ../pkgs/by-name/ze/zen-browser/package.nix { };
-}
+# The exposed set derives from registry.nix; add a by-name entry there
+# and it lands here automatically.
+{ registry }:
+final: prev:
+let
+  inherit (prev) lib;
+  byName = lib.filterAttrs (name: def: def.by-name or false) registry;
+in
+builtins.mapAttrs (name: _: prev.callPackage (./../pkgs/by-name/${lib.strings.substring 0 2 name}/${name}/package.nix) { }) byName
