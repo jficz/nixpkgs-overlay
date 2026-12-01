@@ -5,14 +5,11 @@
     nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
     nixpkgs-stable.url = "github:NixOS/nixpkgs/nixos-26.05";
 
-    rust-overlay.url = "github:oxalica/rust-overlay/d1e30fd696e1151603aa8adaa8f6b8c604fe3eb0";
-
     rio = {
       url = "github:raphamorim/rio/v0.5.32";
       # Built against our nixpkgs so the binary matches the system's
       # glibc/mesa (see consumer flake history for rationale).
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.follows = "rust-overlay";
     };
 
     # Testing unreleased raphamorim/rio PR #2101 (mouse selection →
@@ -23,16 +20,11 @@
     rio-pr2101 = {
       url = "github:jficz/rio/ee1a7f4f7f4652199e3efee76a16d4e1a36606b6";
       inputs.nixpkgs.follows = "nixpkgs";
-      inputs.rust-overlay.follows = "rust-overlay";
     };
 
-    # Fixed commit to prevent unnecessary rebuilds.
-    helix-editor = {
-      url = "github:helix-editor/helix/a714a818a3a4f6dd5aad3b003a78692f90a1703f";
-      # Helix pins a rust-overlay rev whose manifests lack the toolchain
-      # (1.99.1) its rust-toolchain.toml requires.
-      inputs.rust-overlay.follows = "rust-overlay";
-    };
+    # Fixed commit to prevent unnecessary rebuilds; toolchain comes from
+    # helix's own rust-overlay pin.
+    helix-editor.url = "github:helix-editor/helix/ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4";
 
     openviking = {
       url = "github:Daaboulex/openviking-nix";

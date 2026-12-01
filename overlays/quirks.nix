@@ -16,12 +16,15 @@ foldl' mergeAttrs { } [
   })
 
   # ----------------------------------------------------------------- rio
-  # Rebuilt against our nixpkgs it needs oniguruma as a build input
-  # (upstream pkgRio.nix forgot it); doCheck off due to upstream test bug.
-  # Verified 2026-12-01: still needed (upstream rio unfixed).
-  # Remove once rio's pkgRio.nix lists oniguruma.
+  # Shadows `rio` with unreleased PR #2101 (mouse selection → PRIMARY
+  # on release, refs raphamorim/rio#1620) from the `rio-pr2101` input.
+  # Swapped wholesale, not overrideAttrs: a src change means new
+  # cargoDeps hashes only that branch's flake knows. Keeps the
+  # oniguruma fix from the old v0.5.32 quirk (upstream pkgRio.nix
+  # omission, unrelated to the PR).
+  # Delete once PR #2101 merges and the main `rio` input moves past it.
   (optionalAttrs (prev ? rio) {
-    rio = prev.rio.overrideAttrs (old: {
+    rio = (inputs.rio-pr2101.packages.${prev.stdenv.hostPlatform.system}.rio).overrideAttrs (old: {
       buildInputs = (old.buildInputs or [ ]) ++ [ final.oniguruma ];
       nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ final.pkg-config ];
       doCheck = false;
