@@ -7,8 +7,6 @@
 
     rio = {
       url = "github:raphamorim/rio/v0.5.32";
-      # Built against our nixpkgs so the binary matches the system's
-      # glibc/mesa (see consumer flake history for rationale).
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
@@ -22,9 +20,10 @@
       inputs.nixpkgs.follows = "nixpkgs";
     };
 
-    # Fixed commit to prevent unnecessary rebuilds; toolchain comes from
-    # helix's own rust-overlay pin.
+    # Fixed commit to prevent unnecessary rebuilds
     helix-editor.url = "github:helix-editor/helix/ffcec2edeb996a0169ca50e5d3e707cf1a1fb4b4";
+
+    jiratui.url = "github:whyisdifficult/jiratui/v1.21.0";
 
     openviking = {
       url = "github:Daaboulex/openviking-nix";
@@ -54,9 +53,6 @@
       );
 
       nixosModules = {
-        # File mirrors its upstream nixpkgs path
-        # (nixos/modules/system/boot/systemd/initrd-bluetooth.nix);
-        # a PR against nixpkgs is a copy + one module-list.nix line.
         initrd-bluetooth = import ./nixos/modules/system/boot/systemd/initrd-bluetooth.nix;
       };
 
@@ -86,9 +82,6 @@
             inherit system;
             overlays = [ self.overlays.default ];
           };
-          # Forces every overlay attr through stable nixpkgs evaluation
-          # without building anything (names only, no outPaths). Attrs
-          # missing on a system (ov-cli on aarch64) are skipped.
         in
         {
           eval-stable = pkgs.runCommand "eval-stable"
@@ -105,9 +98,6 @@
             }
             "touch $out";
 
-          # Evals every nixosModule against unstable nixpkgs with a
-          # minimal config exercising the module's config surface.
-          # Names/values only — nothing gets built.
           eval-nixos-modules = import ./nixos/checks.nix {
             inherit (inputs) nixpkgs;
             inherit system;

@@ -15,6 +15,7 @@ let
     lib.optionalAttrs (sysPkgs ? ${attr}) { ${name} = sysPkgs.${attr}; };
 in
 lib.foldl' lib.mergeAttrs { } [
+  (flakePkg "jiratui" "jiratui" "default")
   (flakePkg "rio" "rio" "rio")
   (flakePkg "helix-editor" "helix-editor" "default")
   (flakePkg "ov-cli" "openviking" "ov-cli")
