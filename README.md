@@ -13,6 +13,9 @@ can be lifted into nixpkgs PRs with minimal edits.
   re-exported under neutral attr names.
 - `overlays/quirks.nix` — workarounds for upstream bugs; delete entries
   once upstream catches up.
+- `nixos/modules/...` — NixOS modules at their upstream nixpkgs paths
+  (PR-ready: a lift is `cp` + the corresponding `nixos/modules/
+  module-list.nix` line). Exposed as `nixosModules.<name>`.
 
 ## Usage
 

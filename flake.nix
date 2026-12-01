@@ -15,6 +15,17 @@
       inputs.rust-overlay.follows = "rust-overlay";
     };
 
+    # Testing unreleased raphamorim/rio PR #2101 (mouse selection →
+    # PRIMARY on release, refs raphamorim/rio#1620). Used by the quirk in
+    # overlays/quirks.nix to shadow `rio` wholesale — a src change means
+    # different cargoDeps, so overrideAttrs on v0.5.32 won't do.
+    # Remove this input when the PR merges and `rio` above moves past it.
+    rio-pr2101 = {
+      url = "github:jficz/rio/ee1a7f4f7f4652199e3efee76a16d4e1a36606b6";
+      inputs.nixpkgs.follows = "nixpkgs";
+      inputs.rust-overlay.follows = "rust-overlay";
+    };
+
     # Fixed commit to prevent unnecessary rebuilds.
     helix-editor = {
       url = "github:helix-editor/helix/a714a818a3a4f6dd5aad3b003a78692f90a1703f";
@@ -50,10 +61,18 @@
         }
       );
 
+      nixosModules = {
+        # File mirrors its upstream nixpkgs path
+        # (nixos/modules/system/boot/systemd/initrd-bluetooth.nix);
+        # a PR against nixpkgs is a copy + one module-list.nix line.
+        initrd-bluetooth = import ./nixos/modules/system/boot/systemd/initrd-bluetooth.nix;
+      };
+
       packages = forAllSystems (
         system:
         let
           pkgs = self.legacyPackages.${system};
+
           candidates = [
             "jiratui"
             "urh-ng"
@@ -93,6 +112,15 @@
                 ]));
             }
             "touch $out";
+
+          # Evals every nixosModule against unstable nixpkgs with a
+          # minimal config exercising the module's config surface.
+          # Names/values only — nothing gets built.
+          eval-nixos-modules = import ./nixos/checks.nix {
+            inherit (inputs) nixpkgs;
+            inherit system;
+            modules = self.nixosModules;
+          };
         }
       );
     };
